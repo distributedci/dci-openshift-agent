@@ -102,6 +102,24 @@ USE_PREFIX=1
 This way, the resource from `dci-queue` is passed as the prefix for
 `dci-openshift-app-agent-ctl`.
 
+#### Queue resource state
+
+When `DCI_QUEUE` and `DCI_QUEUE_RES` are set, the install job also maintains
+the state of its own queue resource. Before installing, it marks the resource
+as not usable (`installed=false`) and removes the recorded `ocp_version` and
+`ocp_series`. Once the cluster has been installed and its checks have passed,
+it marks the resource as usable again (`installed=true`) with the observed
+`ocp_version` and `ocp_series`. A teardown demotes the resource the same way as
+the pre-install declaration.
+
+Only those three attribute names are ever written, so any other attribute
+declared on the resource (for example `ptp` or `has_radio`) is left untouched.
+A declaration that cannot be recorded fails the job: a failed pre-install
+declaration means the installation never starts, and a failed install leaves
+the resource marked as not usable, with no compensating write. When `DCI_QUEUE`
+or `DCI_QUEUE_RES` is absent nothing is written. This requires a `dci-queue`
+that provides the `set-attr` command.
+
 ### Advanced
 
 #### Dependencies

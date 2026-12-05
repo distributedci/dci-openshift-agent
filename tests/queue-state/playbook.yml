@@ -1,0 +1,58 @@
+---
+- name: Verify the queue resource state declarations
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    dci_main: install
+    install_type: sno
+  pre_tasks:
+    - name: "Declare the machine as not usable"
+      ansible.builtin.include_tasks: ../../plays/queue-state.yml
+      vars:
+        qs_action: declare-not-usable
+  tasks:
+    - name: Simulated destructive step
+      ansible.builtin.command:
+        argv:
+          - sh
+          - -c
+          - 'printf "%s\n" wipe >> "$QUEUE_LOG"'
+
+    - name: Set the observed cluster version
+      ansible.builtin.set_fact:
+        ocp_version: 4.18.6
+        ocp_version_maj: "4"
+        ocp_version_min: "18"
+
+    - name: "Declare the machine as ready"
+      ansible.builtin.include_tasks: ../../plays/queue-state.yml
+      vars:
+        qs_action: declare-ready
+
+    - name: "Demote the machine"
+      ansible.builtin.include_tasks: ../../plays/queue-state.yml
+      vars:
+        qs_action: demote
+
+    - name: Check nothing is written without a queue
+      ansible.builtin.assert:
+        that:
+          - lines == ['wipe']
+        fail_msg: "unexpected queue log: {{ lines }}"
+      when: qs_expect | default('full') == 'noop'
+      vars:
+        lines: "{{ lookup('file', lookup('env', 'QUEUE_LOG')).splitlines() }}"
+
+    - name: Check the write order
+      ansible.builtin.assert:
+        that:
+          - lines | length == 4
+          - lines[0] is match('^set-attr sno server09-sno installed=false --unset ocp_version ocp_series$')
+          - lines[1] == 'wipe'
+          - lines[2] is match('^set-attr sno server09-sno installed=true ocp_version=4.18.6 ocp_series=4.18$')
+          - lines[3] is match('^set-attr sno server09-sno installed=false --unset ocp_version ocp_series$')
+        fail_msg: "unexpected queue log: {{ lines }}"
+      when: qs_expect | default('full') == 'full'
+      vars:
+        lines: "{{ lookup('file', lookup('env', 'QUEUE_LOG')).splitlines() }}"

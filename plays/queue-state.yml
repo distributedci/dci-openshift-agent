@@ -1,0 +1,56 @@
+---
+- name: "Declare the machine as not usable"
+  ansible.builtin.command:
+    argv:
+      - dci-queue
+      - set-attr
+      - "{{ lookup('env', 'DCI_QUEUE') }}"
+      - "{{ lookup('env', 'DCI_QUEUE_RES') }}"
+      - installed=false
+      - --unset
+      - ocp_version
+      - ocp_series
+  changed_when: true
+  delegate_to: localhost
+  when:
+    - qs_action | default('') == 'declare-not-usable'
+    - lookup('env', 'DCI_QUEUE') | length > 0
+    - lookup('env', 'DCI_QUEUE_RES') | length > 0
+    - dci_main | default('install') == 'install'
+
+- name: "Declare the machine as ready"
+  ansible.builtin.command:
+    argv:
+      - dci-queue
+      - set-attr
+      - "{{ lookup('env', 'DCI_QUEUE') }}"
+      - "{{ lookup('env', 'DCI_QUEUE_RES') }}"
+      - installed=true
+      - "ocp_version={{ ocp_version }}"
+      - "ocp_series={{ ocp_version_maj }}.{{ ocp_version_min }}"
+  changed_when: true
+  delegate_to: localhost
+  when:
+    - qs_action | default('') == 'declare-ready'
+    - lookup('env', 'DCI_QUEUE') | length > 0
+    - lookup('env', 'DCI_QUEUE_RES') | length > 0
+    - dci_main | default('install') == 'install'
+    - (install_type | default('ipi')) in ['ipi', 'upi', 'sno', 'abi']
+
+- name: "Demote the machine"
+  ansible.builtin.command:
+    argv:
+      - dci-queue
+      - set-attr
+      - "{{ lookup('env', 'DCI_QUEUE') }}"
+      - "{{ lookup('env', 'DCI_QUEUE_RES') }}"
+      - installed=false
+      - --unset
+      - ocp_version
+      - ocp_series
+  changed_when: true
+  delegate_to: localhost
+  when:
+    - qs_action | default('') == 'demote'
+    - lookup('env', 'DCI_QUEUE') | length > 0
+    - lookup('env', 'DCI_QUEUE_RES') | length > 0

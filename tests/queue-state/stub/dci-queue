@@ -1,0 +1,4 @@
+#!/bin/sh
+# Record the argv of every dci-queue invocation and exit with STUB_RC.
+printf '%s\n' "$*" >> "${QUEUE_LOG:?}"
+exit "${STUB_RC:-0}"
