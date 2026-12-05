@@ -10,6 +10,9 @@
       - --unset
       - ocp_version
       - ocp_series
+      - ocp_major
+      - ocp_minor
+      - dci_topic
   changed_when: true
   delegate_to: localhost
   when:
@@ -20,14 +23,16 @@
 
 - name: "Declare the machine as ready"
   ansible.builtin.command:
-    argv:
-      - dci-queue
-      - set-attr
-      - "{{ lookup('env', 'DCI_QUEUE') }}"
-      - "{{ lookup('env', 'DCI_QUEUE_RES') }}"
-      - installed=true
-      - "ocp_version={{ ocp_version }}"
-      - "ocp_series={{ ocp_version_maj }}.{{ ocp_version_min }}"
+    argv: >-
+      {{ ['dci-queue', 'set-attr',
+          lookup('env', 'DCI_QUEUE'),
+          lookup('env', 'DCI_QUEUE_RES'),
+          'installed=true',
+          'ocp_version=' ~ ocp_version,
+          'ocp_series=' ~ (((ocp_version.split('.')[0] | int) * 100 + (ocp_version.split('.')[1] | int)) / 100),
+          'ocp_major=' ~ ocp_version.split('.')[0],
+          'ocp_minor=' ~ ocp_version.split('.')[1]]
+         + (['dci_topic=' ~ dci_topic] if (dci_topic | default('') | length > 0) else []) }}
   changed_when: true
   delegate_to: localhost
   when:
@@ -48,6 +53,9 @@
       - --unset
       - ocp_version
       - ocp_series
+      - ocp_major
+      - ocp_minor
+      - dci_topic
   changed_when: true
   delegate_to: localhost
   when:

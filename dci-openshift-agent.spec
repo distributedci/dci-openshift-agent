@@ -68,7 +68,7 @@ exit 0
 
 %changelog
 * Sat Dec 05 2026 Frederic Lepied <flepied@redhat.com> 1.45.EPOCH-1.VERS
-- Declare the queue resource state from the install flow (dci-pipeline >= 0.17.0)
+- Declare the queue resource state (installed, version, series, major, minor, topic) from the install flow (dci-pipeline >= 0.17.0)
 
 * Fri Oct 30 2026 Frederic Lepied <flepied@redhat.com> 1.44.EPOCH-1.VERS
 - Collect BIOS settings via node_info (redhatci.ocp >= 6.9.0)
