@@ -21,18 +21,26 @@
     - lookup('env', 'DCI_QUEUE_RES') | length > 0
     - dci_main | default('install') == 'install'
 
+- name: "Derive the cluster version attributes"
+  ansible.builtin.set_fact:
+    qs_version_attrs: >-
+      {{ ['ocp_version=' ~ ocp_version,
+          'ocp_series=' ~ (((ocp_version.split('.')[0] | int) * 100 + (ocp_version.split('.')[1] | int)) / 100),
+          'ocp_major=' ~ ocp_version.split('.')[0],
+          'ocp_minor=' ~ ocp_version.split('.')[1]]
+         + (['dci_topic=' ~ dci_topic] if (dci_topic | default('') | length > 0) else []) }}
+  when:
+    - qs_action | default('') in ['declare-ready', 'refresh']
+    - lookup('env', 'DCI_QUEUE') | length > 0
+    - lookup('env', 'DCI_QUEUE_RES') | length > 0
+
 - name: "Declare the machine as ready"
   ansible.builtin.command:
     argv: >-
       {{ ['dci-queue', 'set-attr',
           lookup('env', 'DCI_QUEUE'),
           lookup('env', 'DCI_QUEUE_RES'),
-          'installed=true',
-          'ocp_version=' ~ ocp_version,
-          'ocp_series=' ~ (((ocp_version.split('.')[0] | int) * 100 + (ocp_version.split('.')[1] | int)) / 100),
-          'ocp_major=' ~ ocp_version.split('.')[0],
-          'ocp_minor=' ~ ocp_version.split('.')[1]]
-         + (['dci_topic=' ~ dci_topic] if (dci_topic | default('') | length > 0) else []) }}
+          'installed=true'] + qs_version_attrs }}
   changed_when: true
   delegate_to: localhost
   when:
@@ -40,7 +48,20 @@
     - lookup('env', 'DCI_QUEUE') | length > 0
     - lookup('env', 'DCI_QUEUE_RES') | length > 0
     - dci_main | default('install') == 'install'
-    - (install_type | default('ipi')) in ['ipi', 'upi', 'sno', 'abi']
+
+- name: "Refresh the recorded cluster state"
+  ansible.builtin.command:
+    argv: >-
+      {{ ['dci-queue', 'set-attr',
+          lookup('env', 'DCI_QUEUE'),
+          lookup('env', 'DCI_QUEUE_RES')] + qs_version_attrs }}
+  changed_when: true
+  delegate_to: localhost
+  when:
+    - qs_action | default('') == 'refresh'
+    - lookup('env', 'DCI_QUEUE') | length > 0
+    - lookup('env', 'DCI_QUEUE_RES') | length > 0
+    - dci_main | default('install') == 'upgrade'
 
 - name: "Demote the machine"
   ansible.builtin.command:
@@ -62,3 +83,4 @@
     - qs_action | default('') == 'demote'
     - lookup('env', 'DCI_QUEUE') | length > 0
     - lookup('env', 'DCI_QUEUE_RES') | length > 0
+    - dci_main | default('install') == 'install'

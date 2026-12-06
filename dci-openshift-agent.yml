@@ -226,6 +226,13 @@
     https_proxy: "{{ https_proxy }}"
     no_proxy: "{{ no_proxy_list }}"
     TMPDIR: "{{ ansible_env.HOME }}/tmp"
+  pre_tasks:
+    - name: "Declare the machine as not usable"
+      ansible.builtin.include_tasks: plays/queue-state.yml
+      vars:
+        qs_action: declare-not-usable
+      when:
+        - dci_main == 'install'
   tasks:
 
     - name: Pre-run
@@ -454,13 +461,6 @@
     http_proxy: "{{ http_proxy }}"
     https_proxy: "{{ https_proxy }}"
     no_proxy: "{{ no_proxy_list }}"
-  pre_tasks:
-    - name: "Declare the machine as not usable"
-      ansible.builtin.include_tasks: plays/queue-state.yml
-      vars:
-        qs_action: declare-not-usable
-      when:
-        - (install_type | default('ipi')) in ['ipi', 'upi', 'sno']
   tasks:
     - name: Install IPI/SNO/UPI
       when:
@@ -497,13 +497,6 @@
     no_proxy: "{{ no_proxy_list }}"
     PATH: "{{ dci_cluster_configs_dir }}:{{ ansible_env.PATH }}"
     TMPDIR: "{{ ansible_env.HOME }}/tmp"
-  pre_tasks:
-    - name: "Declare the machine as not usable"
-      ansible.builtin.include_tasks: plays/queue-state.yml
-      vars:
-        qs_action: declare-not-usable
-      when:
-        - (install_type | default('ipi')) == 'abi'
   tasks:
     - name: Install using ABI
       block:

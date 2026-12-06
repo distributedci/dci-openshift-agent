@@ -104,16 +104,19 @@ This way, the resource from `dci-queue` is passed as the prefix for
 
 #### Queue resource state
 
-When `DCI_QUEUE` and `DCI_QUEUE_RES` are set, the install job also maintains
-the state of its own queue resource. Before installing, it marks the resource
-as not usable (`installed=false`) and removes the recorded `ocp_version`,
-`ocp_series`, `ocp_major`, `ocp_minor` and `dci_topic`. Once the cluster has
-been installed and its checks have passed, it marks the resource as usable
-again (`installed=true`) with the observed `ocp_version`, the numeric
+When `DCI_QUEUE` and `DCI_QUEUE_RES` are set, an install job also maintains
+the state of its own queue resource, for every install type. Before installing,
+it marks the resource as not usable (`installed=false`) and removes the recorded
+`ocp_version`, `ocp_series`, `ocp_major`, `ocp_minor` and `dci_topic`. Once the
+cluster has been installed and its checks have passed, it marks the resource as
+usable again (`installed=true`) with the observed `ocp_version`, the numeric
 `major.minor` `ocp_series` derived from it (for example `4.18.6` gives
 `4.18`), `ocp_major`, `ocp_minor` and, when a topic is configured,
-`dci_topic`. A teardown demotes the resource the same way as the pre-install
-declaration.
+`dci_topic`. An upgrade only refreshes those recorded version and topic
+attributes with the post-upgrade values; it does not re-assert usability
+(`installed` is left untouched). A teardown demotes the resource the same way
+as the pre-install declaration, but only for an install run, so an upgrade
+teardown never unsets the attributes of a cluster that is still installed.
 
 Only those cluster-state attribute names are ever written, so any other
 attribute declared on the resource (for example `ptp` or `has_radio`) is left

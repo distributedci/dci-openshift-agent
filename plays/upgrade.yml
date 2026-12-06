@@ -168,4 +168,9 @@
 
 - name: Run cluster health checks
   ansible.builtin.include_tasks: check-cluster-health.yml
+
+- name: "Refresh the recorded cluster state"
+  ansible.builtin.include_tasks: queue-state.yml
+  vars:
+    qs_action: refresh
 ...

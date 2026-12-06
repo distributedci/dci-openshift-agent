@@ -21,6 +21,26 @@ run_playbook >/dev/null
 cat "$QUEUE_LOG"
 grep -q 'installed=true' "$QUEUE_LOG"
 
+echo "== non-ipi/upi/sno/abi install type: declared not usable and ready =="
+export QUEUE_LOG="$workdir/acm.log"
+run_playbook -e qs_case=acm -e install_type=acm >/dev/null
+cat "$QUEUE_LOG"
+grep -q 'installed=true' "$QUEUE_LOG"
+
+echo "== upgrade: refresh version attributes without asserting usability =="
+export QUEUE_LOG="$workdir/upgrade.log"
+run_playbook -e qs_case=upgrade -e dci_main=upgrade >/dev/null
+cat "$QUEUE_LOG"
+grep -q 'ocp_version=4.18.6' "$QUEUE_LOG"
+if grep -q 'installed=' "$QUEUE_LOG"; then
+    echo "an upgrade must not assert usability" >&2
+    exit 1
+fi
+if grep -q -- '--unset' "$QUEUE_LOG"; then
+    echo "an upgrade must not demote the resource" >&2
+    exit 1
+fi
+
 echo "== failing stub: abort before the destructive step =="
 export QUEUE_LOG="$workdir/failure.log"
 if STUB_RC=1 run_playbook >/dev/null 2>&1; then
