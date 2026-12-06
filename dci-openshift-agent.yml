@@ -226,6 +226,13 @@
     https_proxy: "{{ https_proxy }}"
     no_proxy: "{{ no_proxy_list }}"
     TMPDIR: "{{ ansible_env.HOME }}/tmp"
+  pre_tasks:
+    - name: "Declare the machine as not usable"
+      ansible.builtin.include_tasks: plays/queue-state.yml
+      vars:
+        qs_action: declare-not-usable
+      when:
+        - dci_main == 'install'
   tasks:
 
     - name: Pre-run
@@ -527,6 +534,10 @@
           ansible.builtin.include_tasks: "plays/after-install.yml"
           when:
             - dci_main == 'install'
+        - name: "Declare the machine as ready"
+          ansible.builtin.include_tasks: plays/queue-state.yml
+          vars:
+            qs_action: declare-ready
       rescue: *teardown_failure
 
 # Step 3a-2 : deploy operators

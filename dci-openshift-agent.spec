@@ -1,5 +1,5 @@
 Name:          dci-openshift-agent
-Version:       1.44.0
+Version:       1.45.0
 Release:       1.VERS%{?dist}
 Summary:       DCI Openshift Agent
 License:       ASL 2.0
@@ -17,7 +17,7 @@ Requires: python2-dciclient >= 3.1.0
 %else
 Requires: python3-dciclient >= 3.1.0
 %endif
-Requires: dci-pipeline >= 0.7.0
+Requires: dci-pipeline >= 0.17.0
 Requires: ansible-role-dci-podman
 Requires: ansible-collection-redhatci-ocp >= 6.9.0
 
@@ -67,6 +67,9 @@ exit 0
 %{_sysconfdir}/sudoers.d/%{name}
 
 %changelog
+* Sat Dec 05 2026 Frederic Lepied <flepied@redhat.com> 1.45.EPOCH-1.VERS
+- Declare the queue resource state (installed, version, series, major, minor, topic) from the install flow (dci-pipeline >= 0.17.0)
+
 * Fri Oct 30 2026 Frederic Lepied <flepied@redhat.com> 1.44.EPOCH-1.VERS
 - Collect BIOS settings via node_info (redhatci.ocp >= 6.9.0)
 
