@@ -6,7 +6,6 @@
   vars:
     dci_main: install
     install_type: sno
-    dci_topic: OCP-4.18
     qs_case: sno
   pre_tasks:
     - name: "Declare the machine as not usable"
@@ -15,6 +14,19 @@
         qs_action: declare-not-usable
       when: qs_case != 'upgrade'
   tasks:
+    - name: Provide the dci_topic variable
+      ansible.builtin.set_fact:
+        dci_topic: OCP-4.18
+      when: not (qs_no_topic_var | default(false) | bool)
+
+    - name: Simulate the topic carried by a dci-pipeline job
+      ansible.builtin.set_fact:
+        job_info:
+          job:
+            topic:
+              name: OCP-4.18
+      when: qs_job_topic | default(false) | bool
+
     - name: Simulated destructive step
       ansible.builtin.command:
         argv:

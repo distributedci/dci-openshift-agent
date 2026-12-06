@@ -111,8 +111,10 @@ it marks the resource as not usable (`installed=false`) and removes the recorded
 cluster has been installed and its checks have passed, it marks the resource as
 usable again (`installed=true`) with the observed `ocp_version`, the numeric
 `major.minor` `ocp_series` derived from it (for example `4.18.6` gives
-`4.18`), `ocp_major`, `ocp_minor` and, when a topic is configured,
-`dci_topic`. An upgrade only refreshes those recorded version and topic
+`4.18`), `ocp_major`, `ocp_minor` and `dci_topic`. The topic is always
+recorded: it is taken from the `dci_topic` variable when defined and otherwise
+from the DCI job's own topic (`job_info.job.topic.name`), because a DCI job
+always has a topic. An upgrade only refreshes those recorded version and topic
 attributes with the post-upgrade values; it does not re-assert usability
 (`installed` is left untouched). A teardown demotes the resource the same way
 as the pre-install declaration, but only for an install run, so an upgrade

@@ -22,4 +22,7 @@ cat /tmp/q.log
 The playbook asserts that the resource is declared not usable before the
 simulated destructive step and ready only afterwards. `STUB_RC=1` makes the
 stub fail so the playbook must abort before the destructive step, and an unset
-`DCI_QUEUE`/`DCI_QUEUE_RES` leaves the log empty.
+`DCI_QUEUE`/`DCI_QUEUE_RES` leaves the log empty. When the `dci_topic`
+variable is omitted, the topic is taken from `job_info.job.topic.name`
+(`-e qs_no_topic_var=true -e qs_job_topic=true`), and with neither source the
+playbook fails before writing anything.

@@ -41,6 +41,32 @@ if grep -q -- '--unset' "$QUEUE_LOG"; then
     exit 1
 fi
 
+echo "== topic from the DCI job when dci_topic is not provided =="
+export QUEUE_LOG="$workdir/pipeline.log"
+run_playbook -e qs_no_topic_var=true -e qs_job_topic=true >/dev/null
+cat "$QUEUE_LOG"
+grep -q 'dci_topic=OCP-4.18$' "$QUEUE_LOG"
+
+echo "== upgrade: topic from the DCI job when dci_topic is not provided =="
+export QUEUE_LOG="$workdir/pipeline-upgrade.log"
+run_playbook -e qs_case=upgrade -e dci_main=upgrade \
+    -e qs_no_topic_var=true -e qs_job_topic=true >/dev/null
+cat "$QUEUE_LOG"
+grep -q 'dci_topic=OCP-4.18$' "$QUEUE_LOG"
+
+echo "== no topic source: fail closed before any write =="
+export QUEUE_LOG="$workdir/no-topic.log"
+if run_playbook -e qs_case=upgrade -e dci_main=upgrade \
+    -e qs_no_topic_var=true >/dev/null 2>&1; then
+    echo "playbook should have failed without a resolvable topic" >&2
+    exit 1
+fi
+if [ -s "$QUEUE_LOG" ]; then
+    echo "the queue was written without a resolvable topic:" >&2
+    cat "$QUEUE_LOG" >&2
+    exit 1
+fi
+
 echo "== failing stub: abort before the destructive step =="
 export QUEUE_LOG="$workdir/failure.log"
 if STUB_RC=1 run_playbook >/dev/null 2>&1; then

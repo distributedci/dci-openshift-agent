@@ -21,14 +21,37 @@
     - lookup('env', 'DCI_QUEUE_RES') | length > 0
     - dci_main | default('install') == 'install'
 
+- name: "Resolve the job topic"
+  vars:
+    _qs_job_topic: >-
+      {{ job_info['job']['topic']['name'] | default('') if job_info is defined else '' }}
+  ansible.builtin.set_fact:
+    qs_topic: >-
+      {{ dci_topic | default('') if (dci_topic | default('') | length > 0) else _qs_job_topic }}
+  when:
+    - qs_action | default('') in ['declare-ready', 'refresh']
+    - lookup('env', 'DCI_QUEUE') | length > 0
+    - lookup('env', 'DCI_QUEUE_RES') | length > 0
+
+- name: "Fail when the job topic cannot be resolved"
+  ansible.builtin.fail:
+    msg: >-
+      Cannot record the queue resource state: neither the dci_topic variable
+      nor the DCI job topic (job_info.job.topic.name) is available.
+  when:
+    - qs_action | default('') in ['declare-ready', 'refresh']
+    - lookup('env', 'DCI_QUEUE') | length > 0
+    - lookup('env', 'DCI_QUEUE_RES') | length > 0
+    - qs_topic | default('') | length == 0
+
 - name: "Derive the cluster version attributes"
   ansible.builtin.set_fact:
     qs_version_attrs: >-
       {{ ['ocp_version=' ~ ocp_version,
           'ocp_series=' ~ (((ocp_version.split('.')[0] | int) * 100 + (ocp_version.split('.')[1] | int)) / 100),
           'ocp_major=' ~ ocp_version.split('.')[0],
-          'ocp_minor=' ~ ocp_version.split('.')[1]]
-         + (['dci_topic=' ~ dci_topic] if (dci_topic | default('') | length > 0) else []) }}
+          'ocp_minor=' ~ ocp_version.split('.')[1],
+          'dci_topic=' ~ qs_topic] }}
   when:
     - qs_action | default('') in ['declare-ready', 'refresh']
     - lookup('env', 'DCI_QUEUE') | length > 0
