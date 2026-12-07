@@ -1,9 +1,4 @@
 ---
-- name: "Demote the machine"
-  ansible.builtin.include_tasks: queue-state.yml
-  vars:
-    qs_action: demote
-
 - name: "Teardown for storage service tester"
   ansible.builtin.include_role:
     name: redhatci.ocp.storage_tester
