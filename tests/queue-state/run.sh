@@ -15,7 +15,7 @@ run_playbook() {
     ansible-playbook -i localhost, -c local playbook.yml "$@"
 }
 
-echo "== success: not usable < wipe < ready < demote =="
+echo "== success: not usable < wipe < ready =="
 export QUEUE_LOG="$workdir/success.log"
 run_playbook >/dev/null
 cat "$QUEUE_LOG"

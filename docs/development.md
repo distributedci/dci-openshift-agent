@@ -116,9 +116,11 @@ recorded: it is taken from the `dci_topic` variable when defined and otherwise
 from the DCI job's own topic (`job_info.job.topic.name`), because a DCI job
 always has a topic. An upgrade only refreshes those recorded version and topic
 attributes with the post-upgrade values; it does not re-assert usability
-(`installed` is left untouched). A teardown demotes the resource the same way
-as the pre-install declaration, but only for an install run, so an upgrade
-teardown never unsets the attributes of a cluster that is still installed.
+(`installed` is left untouched). The job's own teardown does not change the
+recorded state: it only cleans up, so the resource stays usable for as long as
+the cluster remains installed. The pre-install declaration of the next install
+is what demotes it, and because that declaration runs before any destructive
+step a failed install never leaves the resource marked as usable.
 
 Only those cluster-state attribute names are ever written, so any other
 attribute declared on the resource (for example `ptp` or `has_radio`) is left
