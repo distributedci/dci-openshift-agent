@@ -42,6 +42,11 @@ fi
 
 log_dir="${1}"
 
+# oc does not expand a leading ~ in KUBECONFIG.
+if [[ "${KUBECONFIG:-}" == "~" || "${KUBECONFIG:-}" == "~/"* ]]; then
+  export KUBECONFIG="${HOME}${KUBECONFIG:1}"
+fi
+
 if ! oc whoami &>/dev/null; then
  exit;
 fi
