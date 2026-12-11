@@ -697,8 +697,17 @@ The following variables allow customizing the Minio deployment. Please see the [
 | minio_access_key_id                    | minioadmin                    | No         | Minio's Initial Username                      |
 | minio_access_key_secret                | minioadmin                    | No         | Minio's Initial Password                      |
 | minio_bucket_name                      | minio                         | No         | Initial Bucket name                           |
+| minio_service_type                      | NodePort                      | No         | Service type exposing Minio                   |
+| minio_route_enabled                     | true                          | No         | Whether to create an external Route for Minio |
+| minio_route_name                        | s3                            | No         | Name of the external Route                    |
+| minio_route_host                        | undefined                     | No         | Custom host of the Route (defaults to `s3.minio` inside the cluster's ingress domain) |
+| minio_create_credentials                | false                         | No         | Create an OADP-ready credentials Secret       |
+| minio_credentials_name                  | cloud-credentials             | No         | Name of the credentials Secret                |
+| minio_credentials_namespace             | minio_namespace               | No         | Namespace of the credentials Secret           |
 
-The workloads that require Object Storage, can use the `http://minio-service.minio:9000` endpoint and the default credentials set in the [minio_setup](https://github.com/redhatci/ansible-collection-redhatci-ocp/tree/main/roles/setup_minio) role to start shipping data to Minio.
+The workloads that require Object Storage, can use the `http://minio-service.minio:9000` endpoint from inside the cluster, or the external `http://s3.minio.apps.<cluster>` Route endpoint (enabled by default) from the jumphost, for example by stand-alone [Velero](https://velero.io/) or [OADP](https://github.com/konveyor/oadp) consumers. The default credentials are set in the [minio_setup](https://github.com/redhatci/ansible-collection-redhatci-ocp/tree/main/roles/setup_minio) role.
+
+When `minio_create_credentials` is set to `true`, a credentials Secret named `cloud-credentials` (customizable with `minio_credentials_name` and `minio_credentials_namespace`) is created with the AWS `[default]` profile stored under the `cloud` key, ready to be consumed by OADP or Velero.
 
 ## Logging stack
 

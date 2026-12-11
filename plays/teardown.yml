@@ -20,6 +20,9 @@
 - name: "Cleanup minio resources"
   vars:
     sm_action: 'cleanup'
+    sm_create_credentials: "{{ minio_create_credentials | default(false) | bool }}"
+    sm_credentials_name: "{{ minio_credentials_name | default('cloud-credentials') }}"
+    sm_credentials_namespace: "{{ minio_credentials_namespace | default(sm_namespace, true) }}"
   ansible.builtin.include_role:
     name: redhatci.ocp.setup_minio
   when:

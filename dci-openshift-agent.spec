@@ -1,5 +1,5 @@
 Name:          dci-openshift-agent
-Version:       1.45.0
+Version:       1.46.0
 Release:       1.VERS%{?dist}
 Summary:       DCI Openshift Agent
 License:       ASL 2.0
@@ -19,7 +19,7 @@ Requires: python3-dciclient >= 3.1.0
 %endif
 Requires: dci-pipeline >= 0.17.0
 Requires: ansible-role-dci-podman
-Requires: ansible-collection-redhatci-ocp >= 6.9.0
+Requires: ansible-collection-redhatci-ocp >= 7.1.0
 
 %{?systemd_requires}
 Requires(pre): shadow-utils
@@ -67,6 +67,9 @@ exit 0
 %{_sysconfdir}/sudoers.d/%{name}
 
 %changelog
+* Fri Dec 11 2026 Frederic Lepied <flepied@redhat.com> 1.46.EPOCH-1.VERS
+- Expose the Minio Route and OADP-ready credentials options of the setup_minio role (redhatci.ocp >= 7.1.0)
+
 * Sat Dec 05 2026 Frederic Lepied <flepied@redhat.com> 1.45.EPOCH-1.VERS
 - Declare the queue resource state (installed, version, series, major, minor, topic) from the install flow (dci-pipeline >= 0.17.0)
 

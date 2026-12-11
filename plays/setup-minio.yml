@@ -11,4 +11,11 @@
     sm_bucket_name: "{{ minio_bucket_name | default('loki') }}"
     sm_minio_client: "{{ minio_client_image }}"
     sm_minio_image: "{{ minio_image }}"
+    sm_service_type: "{{ minio_service_type | default('NodePort') }}"
+    sm_route_enabled: "{{ minio_route_enabled | default(true) | bool }}"
+    sm_route_name: "{{ minio_route_name | default('s3') }}"
+    sm_route_host: "{{ minio_route_host | default('') }}"
+    sm_create_credentials: "{{ minio_create_credentials | default(false) | bool }}"
+    sm_credentials_name: "{{ minio_credentials_name | default('cloud-credentials') }}"
+    sm_credentials_namespace: "{{ minio_credentials_namespace | default(sm_namespace, true) }}"
 ...
