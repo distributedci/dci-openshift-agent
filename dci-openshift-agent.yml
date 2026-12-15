@@ -149,6 +149,11 @@
       when:
         - "'jumphost' not in group_names"
 
+    - name: Ignored Failure
+      ansible.builtin.fail:
+        msg: This is an ignored failure
+      ignore_errors: true
+
     - name: Pre-run
       dci_job:
         id: "{{ job_id }}"
