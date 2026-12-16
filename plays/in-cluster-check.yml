@@ -1,0 +1,129 @@
+---
+# Run the Red Hat Lightspeed "Pen Drive" in-cluster checks against the target
+# cluster and upload the reports to the DCI job.
+
+- name: Resolve the in-cluster-check settings
+  ansible.builtin.set_fact:
+    _pd_profile: "{{ in_cluster_check_profile | default('telco-base') }}"
+    _pd_format: "{{ in_cluster_check_format | default('junit') }}"
+    _pd_generate_html: "{{ in_cluster_check_generate_html | default(true) | bool }}"
+    _pd_light: "{{ in_cluster_check_light | default(false) | bool }}"
+    _pd_fail_on_error: "{{ in_cluster_check_fail_on_error | default(true) | bool }}"
+
+- name: Validate in-cluster-check inputs
+  ansible.builtin.assert:
+    that:
+      - kubeconfig_path | length > 0
+      - job_logs is defined
+      - job_logs.path is defined
+      - dci_pullsecret_file is defined
+      - dci_pullsecret_file | length > 0
+    fail_msg: >-
+      kubeconfig_path, job_logs and dci_pullsecret_file are required to run
+      the Pen Drive in-cluster checks.
+
+- name: Run the Pen Drive in-cluster checks
+  containers.podman.podman_container:
+    name: "pen-drive-scanner-{{ job_id | default('in-cluster-check') }}"
+    image: "{{ pen_drive_scanner_image }}"
+    state: started
+    authfile: "{{ dci_pullsecret_file }}"
+    userns: keep-id
+    user: "{{ ansible_user_uid }}:{{ ansible_user_gid }}"
+    timezone: local
+    volume:
+      - "{{ kubeconfig_path }}:/opt/app-root/.kube/config:z,ro"
+      - "{{ job_logs.path }}:/mg:z"
+    command: >-
+      in-cluster-check
+      --profile={{ _pd_profile }}
+      --format={{ _pd_format }}
+      {{ '--in-cluster-check-light' if (_pd_light | bool) else '' }}
+    detach: false
+    remove: true
+  register: _pd_result
+  changed_when: false
+  failed_when: false
+
+- name: Find the Pen Drive JSON result
+  ansible.builtin.find:
+    paths: "{{ job_logs.path }}"
+    recurse: true
+    patterns: "*.pendrive.json"
+  register: _pd_json
+
+- name: Save the in-cluster-check console output
+  ansible.builtin.copy:
+    dest: "{{ job_logs.path }}/in-cluster-check.log"
+    content: |
+      stdout:
+      {{ _pd_result.stdout | default('') }}
+      stderr:
+      {{ _pd_result.stderr | default('') }}
+      error:
+      {{ _pd_result.msg | default('') }}
+    mode: "0644"
+  when:
+    - (_pd_result.msg | default('')) | length > 0 or _pd_json.matched | int == 0
+
+- name: Generate the Pen Drive HTML report from the JSON result
+  containers.podman.podman_container:
+    name: "pen-drive-report-{{ job_id | default('in-cluster-check') }}"
+    image: "{{ pen_drive_scanner_image }}"
+    state: started
+    authfile: "{{ dci_pullsecret_file }}"
+    userns: keep-id
+    user: "{{ ansible_user_uid }}:{{ ansible_user_gid }}"
+    timezone: local
+    volume:
+      - "{{ job_logs.path }}:/mg:z"
+    command: "report /mg/{{ _pd_json.files[0].path | dirname | basename }}"
+    detach: false
+    remove: true
+  changed_when: false
+  failed_when: false
+  when:
+    - _pd_format == 'junit'
+    - _pd_generate_html | bool
+    - _pd_json.matched | int > 0
+
+- name: Find the Pen Drive report artifacts
+  ansible.builtin.find:
+    paths: "{{ job_logs.path }}"
+    recurse: true
+    patterns: "*-report.html,*.pendrive.json,*.in_cluster_checks.json,*.pendrive.xml,pendrive.log"
+  register: _pd_reports
+
+- name: Copy the Pen Drive reports to the job logs root
+  ansible.builtin.copy:
+    src: "{{ item.path }}"
+    dest: "{{ job_logs.path }}/{{ item.path | basename }}"
+    remote_src: true
+    mode: "0644"
+  loop: "{{ _pd_reports.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when:
+    - item.path != (job_logs.path ~ '/' ~ (item.path | basename))
+    - not (item.path | basename | regex_search('\\.pendrive\\.xml$'))
+    - (_pd_json.matched | int == 0) or
+      ((item.path | dirname) == (_pd_json.files[0].path | dirname))
+
+- name: Assert the Pen Drive produced a report
+  ansible.builtin.assert:
+    that:
+      - _pd_reports.matched | int > 0
+    fail_msg: >-
+      No Pen Drive report artifacts were found under {{ job_logs.path }};
+      check in-cluster-check.log.
+
+- name: Fail when the Pen Drive in-cluster checks did not complete
+  ansible.builtin.fail:
+    msg: >-
+      Pen Drive in-cluster checks did not complete
+      ({{ _pd_result.msg | default('unknown error') }}); the reports were
+      copied to the job logs and will be uploaded with the job.
+  when:
+    - _pd_fail_on_error | bool
+    - (_pd_result.msg | default('')) | length > 0
+...
