@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Copyright (C) 2023 Red Hat, Inc.
+# Copyright (C) 2023-2026 Red Hat, Inc.
 #
 # Licensed under the Apache License, Version 2.0 (the "License"); you may
 # not use this file except in compliance with the License. You may obtain
@@ -20,6 +20,7 @@
 # Params: The path to a valid remote CI
 
 exec >> "$HOME"/containers-cleanup.log 2>&1
+TMPFILE="$(mktemp)"
 
 function help(){
     echo "$(basename "$0") <remote_ci_path>"
@@ -85,13 +86,13 @@ done <<< "${httpd_pods}"
 
 ### Collect information about lingering images
 # Get the certsuite images
-podman images --sort created --filter 'reference=*/certsuite:*' --format "{{.Repository}}:{{.Tag}}" | grep -E '\w{8}(-\w{4}){3}-\w{12}' > /tmp/clean-images
+podman images --sort created --filter 'reference=*/certsuite:*' --format "{{.Repository}}:{{.Tag}}" | grep -E '\w{8}(-\w{4}){3}-\w{12}' > "${TMPFILE}"
 
 # Preflight images
-podman images --sort created --filter 'reference=*/preflight:*' --format "{{.Repository}}:{{.Tag}}" | grep -E '\w{8}(-\w{4}){3}-\w{12}' >> /tmp/clean-images
+podman images --sort created --filter 'reference=*/preflight:*' --format "{{.Repository}}:{{.Tag}}" | grep -E '\w{8}(-\w{4}){3}-\w{12}' >> "${TMPFILE}"
 
 # operator-sdk images
-podman images --sort created --filter 'reference=*/operator-sdk:*' --format "{{.Repository}}:{{.Tag}}" | grep -E '\w{8}(-\w{4}){3}-\w{12}' >> /tmp/clean-images
+podman images --sort created --filter 'reference=*/operator-sdk:*' --format "{{.Repository}}:{{.Tag}}" | grep -E '\w{8}(-\w{4}){3}-\w{12}' >> "${TMPFILE}"
 
 # Loop over the images and check their job status
 # Remove the image if job is already in failure, error, or killed state
@@ -105,4 +106,5 @@ do
     podman rmi -f "${name}"
     echo "Removed image ${name}"
   fi
-done < /tmp/clean-images
+done < "${TMPFILE}"
+rm -f "${TMPFILE}"
