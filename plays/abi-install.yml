@@ -34,7 +34,16 @@
   when:
     - setup_http_store_service | default(true) | bool
   delegate_to: http_store
+  vars:
+    http_store_tmpdir: "{{ _abi_http_store_tmpdir.path | default('') }}"
   block:
+
+    - name: Create TMPDIR on http_store
+      ansible.builtin.tempfile:
+        path: /tmp
+        state: directory
+        prefix: dci_http_store_
+      register: _abi_http_store_tmpdir
 
     - name: Find an available ephemeral port
       redhatci.ocp.find_available_port:
@@ -55,7 +64,7 @@
         name: redhatci.ocp.setup_http_store
         apply:
           environment:
-            TMPDIR: ""
+            TMPDIR: "{{ http_store_tmpdir }}"
 
     - name: Validate http store
       vars:
@@ -64,12 +73,12 @@
         name: redhatci.ocp.validate_http_store
         apply:
           environment:
-            TMPDIR: ""
+            TMPDIR: "{{ http_store_tmpdir }}"
 
   rescue:
     - name: Remove http_store pod
       environment:
-        TMPDIR: ""
+        TMPDIR: "{{ http_store_tmpdir | default(omit, true) }}"
       containers.podman.podman_pod:
         name: "{{ store_pod_name }}"
         state: absent
@@ -77,6 +86,12 @@
       become: "{{ not dci_ephemeral_http_store | default(true) | bool }}"
       when:
         - dci_ephemeral_http_store | default(true) | bool
+
+    - name: Remove http_store TMPDIR
+      ansible.builtin.file:
+        path: "{{ http_store_tmpdir }}"
+        state: absent
+      when: http_store_tmpdir | length > 0
 
     - name: Remove http port, zone internal and public, for firewalld
       vars:
@@ -99,6 +114,8 @@
         msg: "http_store pod failed, cannot continue"
 
 - name: "ABI install"
+  vars:
+    http_store_tmpdir: "{{ _abi_http_store_tmpdir.path | default('') }}"
   block:
     - name: Set registry_repository fact for install playbooks in disconnected mode
       ansible.builtin.set_fact:
@@ -248,13 +265,20 @@
 
     - name: "Remove http_store pod"
       environment:
-        TMPDIR: ""
+        TMPDIR: "{{ http_store_tmpdir | default(omit, true) }}"
       containers.podman.podman_pod:
         name: "{{ store_pod_name }}"
         state: absent
       delegate_to: http_store
       when:
         - dci_ephemeral_http_store | default(true) | bool
+
+    - name: Remove http_store TMPDIR
+      ansible.builtin.file:
+        path: "{{ http_store_tmpdir }}"
+        state: absent
+      delegate_to: http_store
+      when: http_store_tmpdir | length > 0
 
     - name: "Remove http port, zone internal and public, for firewalld"
       vars:
