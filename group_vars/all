@@ -69,6 +69,9 @@ nfs_provisioner_image: "registry.k8s.io/sig-storage/nfs-subdir-external-provisio
 nfd_image: "registry.redhat.io/openshift4/ose-node-feature-discovery@sha256:57a132bdf888ea95345027876c952d09ad72f43a5b4488794bf4f6c45f8520da" # latest, date: 20260805
 eventrouter_image: "registry.redhat.io/openshift-logging/eventrouter-rhel8@sha256:4acc0e5cb837972d812ceb6ce3be5938b121c167f4668ef7b8b626e353296014" # v5.2.1-1
 odf_gatherer_image: "registry.access.redhat.com/ubi8/ubi@sha256:efe7eaa64e1efb79c34d0e9ec4ac6d0a95f512dfa8673c2d0d7dfa78a6787efe" # 8.10-1
+# Pen Drive (Red Hat Lightspeed) in-cluster checks
+pen_drive_scanner_image: "registry.redhat.io/pen-drive/pen-drive-scanner-rhel9@sha256:dd559e35e313ee741088f9564fff122c02f28df86f8b8304ed5ef3cc41135b4c" # latest, 1.2.0, date: 2026-11-23
+dci_do_in_cluster_check: false
 
 # Catalog consumed by enabled flags
 feature_images:

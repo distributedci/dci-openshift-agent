@@ -48,4 +48,9 @@
     name: redhatci.ocp.cluster_compare
   when:
     - dci_cluster_compare | default(false) | bool
+
+- name: Run Pen Drive in-cluster checks
+  ansible.builtin.include_tasks: in-cluster-check.yml
+  when:
+    - dci_do_in_cluster_check | bool
 ...
